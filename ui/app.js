@@ -107,6 +107,7 @@ function update(next, message="", initial=false, action="edit") {
 }
 function receive(event,data) {
   switch(event) {
+    case "probe": post("ack"); break;
     case "recovery": recovery=data; break;
     case "load":
       try {

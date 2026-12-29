@@ -79,6 +79,8 @@ extern "C" {
 
 extern "C" {
     static _dispatch_main_q: u8;
+    fn dispatch_after_f(when: u64, queue: *const u8, context: Id, handler: extern "C" fn(Id));
+    fn dispatch_time(base: u64, delta: i64) -> u64;
     fn dispatch_async_f(queue: *const u8, context: Id, handler: extern "C" fn(Id));
 }
 
@@ -111,11 +113,13 @@ unsafe fn string(obj: Id) -> String {
 }
 
 mod desktop;
+mod probe;
 #[derive(Default)]
 struct Session {
     pause_item: Id,
     stop_item: Id,
     smoke: bool,
+    benchmark: bool,
     recovery: Option<&'static str>,
     window: Id,
     view: Id,
@@ -191,6 +195,10 @@ extern "C" fn pressed(_: Id, event: Id, _: Id) -> i32 {
     };
     if status != 0 || key.0 != SIGNATURE {
         return -9874;
+    }
+    if key.1 == probe::ID && APP.with_borrow(|s| s.benchmark) {
+        send("probe", "");
+        return 0;
     }
     if let Some(steps) = APP.with_borrow(|app| app.tasks.get(&key.1).cloned()) {
         execute(key.1, steps);
@@ -300,6 +308,7 @@ extern "C" fn message(_: Id, _: Id, _: Id, event: Id) {
                 "load" => send("load", ""),
                 "save" if rows.is_empty() => send("applied", "\t"),
                 "ready" => smoke_check(),
+                "ack" if APP.with_borrow(|s| s.benchmark) => probe::ack(),
                 _ => (),
             }
             return;
@@ -422,7 +431,15 @@ unsafe fn smoke_check() {
             &mut key,
         ) == 0
         && UnregisterEventHotKey(key) == 0;
-    std::process::exit(if ok { 0 } else { 1 });
+    if !ok {
+        std::process::exit(1);
+    }
+    if !APP.with_borrow(|s| s.benchmark) {
+        std::process::exit(0);
+    }
+    let window = APP.with_borrow(|s| s.window);
+    msg!(window,"orderOut:",Id=>NIL;());
+    probe::tick(NIL);
 }
 
 pub unsafe fn launch() {
@@ -468,7 +485,9 @@ pub unsafe fn launch() {
     msg!(app,"setDelegate:",Id=>delegate; ());
     menu(app);
     desktop::status_bar(delegate);
-    let smoke = std::env::args().any(|arg| arg == "--smoke-test");
+    let bench = std::env::args().any(|arg| arg == "--benchmark");
+    APP.with_borrow_mut(|app| app.benchmark = bench);
+    let smoke = bench || std::env::args().any(|arg| arg == "--smoke-test");
     APP.with_borrow_mut(|app| app.smoke = smoke);
     if !smoke {
         desktop::recover();

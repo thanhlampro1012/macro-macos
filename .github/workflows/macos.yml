@@ -45,6 +45,14 @@ jobs:
           subprocess.run(["dist/MacroMacOS.app/Contents/MacOS/MacroMacOS", "--smoke-test"],
                          check=True, timeout=45)
           PY
+      - name: Measure host CPU, memory and Carbon to WebKit latency
+        run: python3 tools/performance.py --seconds 30
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: metrics-${{ matrix.runner }}
+          path: build/metrics
+          if-no-files-found: ignore
       - name: Create and verify disk image
         if: matrix.runner == 'macos-15'
         run: |

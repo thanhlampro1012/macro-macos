@@ -17,7 +17,7 @@ LIBS = {
     "AppKit": ("C", "_OBJC_CLASS_$_NSApplication"),
     "WebKit": ("A", "_OBJC_CLASS_$_WKWebView"),
     "ServiceManagement": ("A", "_OBJC_CLASS_$_SMAppService"),
-    "Carbon": ("A", "_GetEventDispatcherTarget _InstallEventHandler _GetEventParameter _RegisterEventHotKey _UnregisterEventHotKey")
+    "Carbon": ("A", "_GetEventDispatcherTarget _InstallEventHandler _GetEventParameter _RegisterEventHotKey _UnregisterEventHotKey _CreateEvent _SetEventParameter _SendEventToEventTarget _ReleaseEvent _GetEventKind")
 }
 
 
