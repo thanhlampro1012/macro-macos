@@ -1,0 +1,47 @@
+name: macOS checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15-intel, macos-15, macos-26]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Prepare Rust targets
+        run: |
+          rustup component add rustfmt clippy
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: Check Rust and JavaScript
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets --locked -- -D warnings
+          cargo test --locked
+          node --test tests/core.test.js
+          python3 tools/test_ui.py
+      - name: Build and verify Universal app with Apple SDK
+        run: |
+          python3 tools/package.py
+          plutil -lint dist/PhimNhanh.app/Contents/Info.plist
+          lipo dist/PhimNhanh.app/Contents/MacOS/PhimNhanh -verify_arch arm64 x86_64
+          codesign --verify --strict --verbose=2 dist/PhimNhanh.app
+      - name: Smoke test AppKit, WebKit, status menu and Carbon
+        run: |
+          python3 - <<'PY'
+          import subprocess
+          subprocess.run(["dist/PhimNhanh.app/Contents/MacOS/PhimNhanh", "--smoke-test"],
+                         check=True, timeout=45)
+          PY

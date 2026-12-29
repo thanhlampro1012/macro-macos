@@ -1,0 +1,103 @@
+// Runs inside an isolated, local copy of the single-file UI with no macOS bridge.
+(() => {
+  const checks=[];
+  function check(condition, label) {
+    if (!condition) throw Error(label);
+    checks.push(label);
+  }
+  function change(element,value) {
+    element.value=value;
+    element.dispatchEvent(new Event("change"));
+  }
+  try {
+    check(!bridge && document.querySelectorAll("article").length===5,"five starter rules");
+    check(document.body.scrollWidth<=window.innerWidth,"no page overflow");
+    check($("main").scrollWidth<=$("main").clientWidth,"no list overflow");
+    $(".toggle").click();
+    check($(".toggle").getAttribute("aria-checked")==="true","enable");
+    $("#pause").click();
+    check(state.paused && Engine.compile(state)==="","pause");
+    $("#pause").click();
+    $("#add").click();
+    check($("#editor").open,"editor");
+    $("#record").click();
+    document.dispatchEvent(new KeyboardEvent("keydown",{code:"KeyD",metaKey:true,altKey:true}));
+    check(editing.flags===2304 && editing.code==="KeyD" && !recording,"capture shortcut");
+    $("#name").value="Thử URL";
+    change($(".step select"),"url");
+    change($("#code"),"KeyS");
+    const value=$(".step input");
+    value.value="https://example.org";
+    value.dispatchEvent(new Event("input"));
+    $("#save").click();
+    check($("#editor").open && $("#formError").textContent.includes("Trùng"),"conflict");
+    change($("#code"),"KeyA");
+    $("#save").click();
+    check(!$("#editor").open && state.rules[0].name==="Thử URL","saved");
+    $('#nav [data-kind="map"]').click();
+    $(".edit").click();
+    check($("#from").value==="CapsLock" && $("#to").value==="Escape","remap");
+    change($("#to"),"Tab");
+    $("#save").click();
+    check($(".caps").textContent.includes("Tab"),"change remap");
+    $('#nav [data-kind="flow"]').click();
+    $(".edit").click();
+    $("#newStep").click();
+    check(document.querySelectorAll(".step").length===4,"add step");
+    change($('[data-idx="3"] select'),"shortcut");
+    const shortcut=$('[data-idx="3"] input');
+    shortcut.value="Nhắc học";
+    shortcut.dispatchEvent(new Event("input"));
+    $('[data-idx="3"] [data-op="up"]').click();
+    check(editing.steps[2].value==="Nhắc học","reorder");
+    check($("#editor .body").scrollWidth<=$("#editor .body").clientWidth,"no editor overflow");
+    $("#save").click();
+    check(state.rules.find(r=>r.kind==="flow").steps[2].type==="shortcut","save workflow");
+    $(".edit").click();
+    $("#remove").click();
+    check($("#confirm").open,"confirm");
+    $("#delete").click();
+    check(state.rules.every(r=>r.kind!=="flow"),"remove workflow");
+    selectCategory("all");
+    $("#query").value="thu url";
+    $("#query").dispatchEvent(new Event("input"));
+    check(document.querySelectorAll("article").length===1,"diacritic-insensitive search");
+    change($("#filter"),"off");
+    check(!document.querySelector("article") && $("#emptyAction"),"status filter");
+    $("#emptyAction").click();
+    check(document.querySelectorAll("article").length===5,"reset filters");
+    $("#undo").click();
+    check(state.rules.some(r=>r.kind==="flow"),"undo deletion");
+    $("#redo").click();
+    check(!state.rules.some(r=>r.kind==="flow"),"redo deletion");
+    $("#settings").click();
+    check($("#login").disabled,"preview never registers a login item");
+    $("#restore").click();
+    check($("#review").open && $("#reviewNames").children.length===6,"backup preview");
+    $("#review [data-close]").click();
+    check(state.rules.length===5,"backup cancellation");
+    receive("import","{broken");
+    check(!$("#review").open && state.rules.length===5,"invalid import");
+    const sample=Engine.defaults().rules[0];
+    receive("import",JSON.stringify({rules:[{...sample,on:true},null]}));
+    check($("#review").open && $("#reviewNames").children.length===1,"partial import");
+    $("#replace").click();
+    check(state.rules.length===1 && !state.rules[0].on,"safe import");
+    $("#undo").click();
+    check(state.rules.length===5,"undo import");
+    receive("running",String(state.rules[0].id));
+    check(!$("#activity").hidden && !$("#stop").disabled,"stop visible");
+    receive("done","Đã dừng chuỗi thao tác.");
+    $("#history").click();
+    check($("#logItems").textContent.includes("Đã dừng"),"execution log");
+    $("#log [data-close]").click();
+    receive("shortcuts","Học tập\nGửi <abc>\n");
+    check($("#appleNames").options.length===2 && $("#appleNames").options[1].value==="Gửi <abc>","shortcut names are text");
+    receive("recovery","Khôi phục");
+    receive("load",JSON.stringify({rules:[{...sample,on:true}]}));
+    check(state.paused && !Engine.compile(state),"safe start after crash");
+    document.body.dataset.qa="passed-"+checks.length;
+  } catch (err) {
+    document.body.dataset.qa="failed-"+checks.length+"-"+err.message;
+  }
+})();

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>Phím Nhanh</title>
+  <style>/*STYLE*/</style>
+</head>
+<body>
+  <aside>
+    <div class="brand"><span class="logo" data-icon="command"></span>Phím Nhanh</div>
+    <nav aria-label="Thư viện phím tắt" id="nav"></nav>
+    <footer>
+      <button id="history" title="Lịch sử chạy"><span data-icon="clock"></span>Lịch sử chạy</button>
+      <button id="settings" title="Cài đặt và dữ liệu"><span data-icon="settings"></span>Cài đặt và dữ liệu</button>
+      <button id="help" title="Hướng dẫn"><span data-icon="help"></span>Hướng dẫn</button>
+      <button id="pause" title="Tạm dừng hoặc tiếp tục"></button>
+    </footer>
+  </aside>
+  <main>
+    <header>
+      <div><h1 id="heading">Tất cả phím tắt</h1><div id="summary" class="muted"></div></div>
+      <div class="headButtons">
+        <button class="icon" id="undo" title="Hoàn tác thay đổi" aria-label="Hoàn tác" disabled><span data-icon="undo"></span></button>
+        <button class="icon" id="redo" title="Làm lại thay đổi" aria-label="Làm lại" disabled><span data-icon="redo"></span></button>
+        <button class="primary" id="add"><span data-icon="plus"></span>Tạo phím tắt</button>
+      </div>
+    </header>
+    <div class="tools">
+      <label class="search"><span data-icon="search"></span><input id="query" type="search" aria-label="Tìm phím tắt" placeholder="Tìm theo tên, ứng dụng hoặc phím…"><kbd>⌘ F</kbd></label>
+      <label class="filter"><span data-icon="filter"></span>
+        <select id="filter" aria-label="Lọc theo trạng thái"><option value="all">Mọi trạng thái</option><option value="on">Đang bật</option><option value="off">Đang tắt</option><option value="failed">Có lỗi</option></select>
+        <span data-icon="down"></span>
+      </label>
+    </div>
+    <div id="activity" role="status" hidden><span id="current"></span><button class="danger" id="stop">Dừng</button></div>
+    <div id="warning" role="alert" hidden></div>
+    <section id="list" aria-label="Danh sách phím tắt"></section>
+    <div class="note" id="intro" hidden>
+      <span data-icon="bulb"></span><div><b>Thử một mẫu có sẵn</b><br>Bấm vào tên để chỉnh sửa hoặc bật công tắc để dùng ngay.</div>
+      <button class="icon" aria-label="Ẩn gợi ý" id="dismiss"><span data-icon="close"></span></button>
+    </div>
+    <div id="toast" role="status" hidden></div>
+  </main>
+
+  <dialog id="prefs" aria-labelledby="prefsTitle">
+    <div class="dialogHead"><h2 id="prefsTitle">Cài đặt và dữ liệu</h2><button class="icon" data-close aria-label="Đóng"><span data-icon="close"></span></button></div>
+    <div class="body">
+      <div>
+        <label class="check"><input id="login" type="checkbox" disabled>Mở Phím Nhanh khi đăng nhập</label>
+        <p id="loginInfo"></p>
+      </div>
+      <div><h3>Chuyển cấu hình</h3><p>File JSON chứa tên, đường dẫn và các bước đã lưu. Chỉ chia sẻ với người bạn tin cậy.</p>
+        <div class="prefsButtons"><button class="secondary" id="export">Xuất JSON…</button><button class="secondary" id="import">Nhập JSON…</button></div>
+      </div>
+      <div><h3>Bản sao tự động</h3><p>App giữ một bản cấu hình trước lần lưu gần nhất trên máy này.</p>
+        <div class="prefsButtons"><button class="secondary" id="restore">Xem bản sao</button></div>
+      </div>
+      <p id="prefsMessage" role="status"></p>
+    </div>
+  </dialog>
+  <dialog id="review" aria-labelledby="reviewTitle">
+    <div class="body">
+      <h2 id="reviewTitle">Thay danh sách phím tắt?</h2>
+      <p id="reviewCount"></p><ol id="reviewNames"></ol>
+      <p>Các phím vừa nhập sẽ tắt. Bạn có thể hoàn tác sau khi thay danh sách.</p>
+    </div>
+    <div class="bar"><button class="secondary" data-close>Hủy</button><button class="primary" id="replace">Thay danh sách</button></div>
+  </dialog>
+  <dialog id="log" aria-labelledby="logTitle">
+    <div class="dialogHead"><h2 id="logTitle">Lịch sử chạy</h2><button class="icon" data-close aria-label="Đóng"><span data-icon="close"></span></button></div>
+    <div class="body"><p>50 lần chạy gần nhất trong phiên này. Lịch sử sẽ mất khi thoát app.</p><div id="logItems"></div></div>
+  </dialog>
+  <dialog id="editor" aria-labelledby="dialogTitle">
+    <form id="form" novalidate>
+      <div class="dialogHead"><h2 id="dialogTitle"></h2><button type="button" class="icon" data-close aria-label="Đóng"><span data-icon="close"></span></button></div>
+      <div class="body">
+        <div id="tabs" role="group" aria-label="Loại phím tắt"></div>
+        <label>Tên phím tắt<input id="name" maxlength="80" autocomplete="off" placeholder="Ví dụ, mở ghi chú"></label>
+        <div id="trigger"></div>
+        <section id="actions"></section>
+        <datalist id="appleNames"></datalist>
+        <p id="listMessage" role="status" hidden></p>
+        <label class="check"><input type="checkbox" id="enabled"> Bật phím tắt này</label>
+        <div id="formError" role="alert" hidden></div>
+      </div>
+      <div class="bar">
+        <button type="button" id="remove" class="danger"><span data-icon="trash"></span>Xóa</button>
+        <div class="spacer"></div>
+        <button type="button" class="secondary" data-close>Hủy</button>
+        <button id="save" class="primary">Lưu phím tắt</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <div class="dialogHead"><h2 id="guideTitle">Dùng Phím Nhanh</h2><button class="icon" data-close aria-label="Đóng"><span data-icon="close"></span></button></div>
+    <div class="body">
+      <h3>Mở nhanh</h3><p>Chọn một app, tệp, thư mục hoặc trang web. Dùng nút ghi tổ hợp hoặc chọn từng phím. App ghi theo vị trí phím trên bàn phím US. Tránh các tổ hợp macOS và ứng dụng khác đang dùng.</p>
+      <h3>Đổi phím</h3><p>Phím nguồn sẽ thay đổi trên toàn hệ thống. Tắt công tắc hoặc thoát bằng ⌘ Q để hoàn tác. Nếu macOS từ chối, kiểm tra System Settings → Privacy &amp; Security → Input Monitoring. Khi kết nối lại bàn phím, tắt rồi bật lại quy tắc nếu cần.</p>
+      <h3>Tự động hóa</h3><p>Thêm tối đa 30 bước. Dùng bước chờ nếu app cần thời gian khởi động. Để gọi Apple Shortcuts, nhập tên chính xác của shortcut đã tạo trên Mac. Nút ▶ chạy thật, kể cả khi công tắc đang tắt.</p>
+      <h3>Chạy nền</h3><p>Đóng cửa sổ để giữ phím tắt hoạt động. Bấm biểu tượng trên Dock để mở lại. Tạm dừng để ngừng nhận phím mà vẫn giữ cấu hình.</p>
+    </div>
+    <div class="bar"><div class="spacer"></div><button class="primary" data-close>Đã hiểu</button></div>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="deleteTitle">
+    <div class="body"><h2 id="deleteTitle">Xóa phím tắt?</h2><p id="deleteText"></p></div>
+    <div class="bar"><button class="secondary" data-close>Hủy</button><button class="destructive" id="delete">Xóa phím tắt</button></div>
+  </dialog>
+  <script>/*CORE*/</script>
+  <script>/*APP*/</script>
+</body>
+</html>
