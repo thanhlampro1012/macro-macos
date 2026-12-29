@@ -13,5 +13,5 @@ fn main() {
 
 #[cfg(not(target_os = "macos"))]
 fn main() {
-    eprintln!("Phím Nhanh chỉ chạy trên macOS 13 trở lên.");
+    eprintln!("Macro macOS chỉ chạy trên macOS 13 trở lên.");
 }

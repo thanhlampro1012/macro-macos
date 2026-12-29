@@ -9,6 +9,6 @@ for tag, source in (("STYLE","style.css"),("CORE","core.js"),("APP","app.js")):
     html = html.replace("/*"+tag+"*/", (ui / source).read_text(encoding="utf8"))
 (out / "index.html").write_text(html, encoding="utf8")
 (root / "dist").mkdir(exist_ok=True)
-(root / "dist/PhimNhanh-Preview.html").write_text(html, encoding="utf8")
+(root / "dist/MacroMacOS-Preview.html").write_text(html, encoding="utf8")
 test = (root / "tests/ui.js").read_text(encoding="utf8")
 (out / "test.html").write_text(html.replace("</body>", "<script>"+test+"</script></body>"), encoding="utf8")

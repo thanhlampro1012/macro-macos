@@ -1,19 +1,19 @@
-# Phím Nhanh 1.1
+# Macro macOS 1.1
 
 Ứng dụng tiếng Việt cho macOS 13 trở lên, hỗ trợ Apple Silicon và Intel. Cấu hình lưu trên máy. Năm mẫu ban đầu đều tắt.
 
 ## Cài và thử
 
-1. Chuyển `dist/PhimNhanh-macOS-Universal.zip` sang Mac và giải nén bằng Finder. Giữ nguyên ZIP khi chuyển từ Windows để bảo toàn quyền thực thi.
-2. Kéo `PhimNhanh.app` vào Applications rồi mở. Bản thử chỉ có chữ ký ad hoc trên file thực thi, chưa có Developer ID hoặc notarization. Nếu macOS cảnh báo, xem [hướng dẫn của Apple](https://support.apple.com/vi-vn/102445).
+1. Chuyển `dist/MacroMacOS-macOS-Universal.zip` sang Mac và giải nén bằng Finder. Giữ nguyên ZIP khi chuyển từ Windows để bảo toàn quyền thực thi.
+2. Kéo `MacroMacOS.app` vào Applications rồi mở. Bản thử chỉ có chữ ký ad hoc trên file thực thi, chưa có Developer ID hoặc notarization. Nếu macOS cảnh báo, xem [hướng dẫn của Apple](https://support.apple.com/vi-vn/102445).
 3. Bật **Máy tính**. Đóng cửa sổ rồi nhấn **⌥ ⌘ C** trong một ứng dụng khác. Nếu tổ hợp đang bận, bấm tên để đổi phím.
 4. Bấm biểu tượng trên Dock để mở lại. Dùng **Tạm dừng tất cả** để ngừng nhận phím. **⌘ Q** thoát ứng dụng và yêu cầu hoàn tác các phím do app đổi.
 
-Có thể xem giao diện trên Windows bằng `dist/PhimNhanh-Preview.html`. Bản xem trước chỉ giữ thay đổi trong bộ nhớ. Các chức năng chọn tệp, chạy hành động và điều khiển phím cần app trên Mac.
+Có thể xem giao diện trên Windows bằng `dist/MacroMacOS-Preview.html`. Bản xem trước chỉ giữ thay đổi trong bộ nhớ. Các chức năng chọn tệp, chạy hành động và điều khiển phím cần app trên Mac.
 
 ## Tính năng mới
 
-- Menu Bar có biểu tượng ⌘ để mở cửa sổ, tạm dừng phím, dừng chuỗi và vào cài đặt. Bật **Mở Phím Nhanh khi đăng nhập** trong **Cài đặt và dữ liệu** nếu cần. Tùy chọn này mặc định tắt.
+- Menu Bar có biểu tượng ⌘ để mở cửa sổ, tạm dừng phím, dừng chuỗi và vào cài đặt. Bật **Mở Macro macOS khi đăng nhập** trong **Cài đặt và dữ liệu** nếu cần. Tùy chọn này mặc định tắt.
 - Khi nhập JSON hoặc khôi phục bản sao, app báo số quy tắc hợp lệ trước khi thay danh sách. Tất cả quy tắc vừa nhập đều tắt. File tối đa 1 MB và có thể chứa tên file, đường dẫn hoặc URL riêng tư.
 - App lưu một bản sao trước lần thay đổi gần nhất. Hai nút mũi tên cho phép hoàn tác và làm lại tối đa 20 thay đổi trong phiên. Quy tắc hỏng được bỏ qua, quy tắc có tổ hợp xung đột bị tắt khi tải.
 - **Lịch sử chạy** giữ 50 kết quả gần nhất trong bộ nhớ. App không lưu lịch sử vào file JSON. Nút **Dừng** ngắt phần chờ hoặc lệnh đang chạy và bỏ các bước còn lại. Mỗi lệnh có tối đa 120 giây. Tác động đã xảy ra hoặc đã chuyển sang app khác có thể vẫn tiếp tục.
@@ -57,7 +57,7 @@ Bản thử được tạo trên Windows. Đã kiểm tra cấu trúc Mach-O, ch
 
 ## Xác nhận trên Mac trước khi phát hành
 
-Workflow `.github/workflows/macos.yml` nằm ở gốc dự án PhimNhanh. Workflow chạy khi push, mở pull request hoặc kích hoạt thủ công trong GitHub Actions. Các job dùng macOS 15 Intel, macOS 15 và 26 Apple Silicon. Test giao diện cần sẵn Chrome. Smoke test khởi động app thật với bộ mẫu riêng, kiểm tra WebKit và Menu Bar rồi đăng ký và gỡ ngay một tổ hợp thử. Nó không đổi phím hệ thống, đăng ký mở khi đăng nhập hay đọc cấu hình cá nhân.
+Workflow `.github/workflows/macos.yml` nằm ở gốc dự án MacroMacOS. Workflow chạy khi push, mở pull request hoặc kích hoạt thủ công trong GitHub Actions. Các job dùng macOS 15 Intel, macOS 15 và 26 Apple Silicon. Test giao diện cần sẵn Chrome. Smoke test khởi động app thật với bộ mẫu riêng, kiểm tra WebKit và Menu Bar rồi đăng ký và gỡ ngay một tổ hợp thử. Nó không đổi phím hệ thống, đăng ký mở khi đăng nhập hay đọc cấu hình cá nhân.
 
 ### Năm bước kiểm tra trên máy thử
 

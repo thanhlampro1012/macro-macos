@@ -372,10 +372,10 @@ unsafe fn menu(app: Id) {
     let main = msg!(class("NSMenu"), "new");
     for (title, items) in [
         (
-            "Phím Nhanh",
+            "Macro macOS",
             &[
-                ("Ẩn Phím Nhanh", "hide:", "h"),
-                ("Thoát Phím Nhanh", "terminate:", "q"),
+                ("Ẩn Macro macOS", "hide:", "h"),
+                ("Thoát Macro macOS", "terminate:", "q"),
             ][..],
         ),
         (
@@ -476,7 +476,7 @@ pub unsafe fn launch() {
     let frame = Rect(0., 0., 1030., 680.);
     let win = msg!(msg!(class("NSWindow"),"alloc"),"initWithContentRect:styleMask:backing:defer:",
         Rect=>frame,usize=>15,usize=>2,i8=>0);
-    msg!(win,"setTitle:",Id=>ns("Phím Nhanh"); ());
+    msg!(win,"setTitle:",Id=>ns("Macro macOS"); ());
     msg!(win,"setReleasedWhenClosed:",i8=>0; ());
     msg!(win,"setContentMinSize:",Size=>Size(680.,460.); ());
     msg!(win,"center"; ());

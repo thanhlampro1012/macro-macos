@@ -81,7 +81,7 @@ pub(super) unsafe fn files(export: bool, json: &str) {
     let types = msg!(class("NSArray"),"arrayWithObject:",Id=>ns("json"));
     msg!(panel,"setAllowedFileTypes:",Id=>types;());
     if export {
-        msg!(panel,"setNameFieldStringValue:",Id=>ns("PhimNhanh.json");());
+        msg!(panel,"setNameFieldStringValue:",Id=>ns("MacroMacOS.json");());
     }
     if msg!(panel,"runModal";isize) != 1 {
         return;
@@ -184,11 +184,11 @@ pub(super) unsafe fn status_bar(delegate: Id) {
     msg!(item, "retain");
     let button = msg!(item, "button");
     msg!(button,"setTitle:",Id=>ns("⌘");());
-    msg!(button,"setToolTip:",Id=>ns("Phím Nhanh");());
+    msg!(button,"setToolTip:",Id=>ns("Macro macOS");());
     let menu = msg!(class("NSMenu"), "new");
     msg!(menu,"setAutoenablesItems:",i8=>0;());
     for (tag, title) in [
-        (1, "Mở Phím Nhanh"),
+        (1, "Mở Macro macOS"),
         (2, "Tạm dừng tất cả"),
         (3, "Dừng chuỗi đang chạy"),
         (4, "Cài đặt và dữ liệu…"),
@@ -205,7 +205,7 @@ pub(super) unsafe fn status_bar(delegate: Id) {
         }
     }
     msg!(menu,"addItem:",Id=>msg!(class("NSMenuItem"),"separatorItem");());
-    msg!(menu,"addItemWithTitle:action:keyEquivalent:",Id=>ns("Thoát Phím Nhanh"),Id=>sel("terminate:"),Id=>ns(""));
+    msg!(menu,"addItemWithTitle:action:keyEquivalent:",Id=>ns("Thoát Macro macOS"),Id=>sel("terminate:"),Id=>ns(""));
     msg!(item,"setMenu:",Id=>menu;());
 }
 pub(super) fn stopping(enabled: bool) {

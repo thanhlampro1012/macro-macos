@@ -11,7 +11,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 DIST = ROOT / "dist"
-NAME = "PhimNhanh"
+NAME = "MacroMacOS"
 ARCHS = {"x86_64": 0x01000007, "aarch64": 0x0100000C}
 LIBS = {
     "AppKit": ("C", "_OBJC_CLASS_$_NSApplication"),
@@ -95,7 +95,7 @@ def build():
     for i, (arch,cpu) in enumerate(ARCHS.items()):
         target = arch + "-apple-darwin"
         subprocess.run(["cargo","build","--release","--locked","--target",target],env=env,check=True)
-        part = (ROOT / "target" / target / "release/phimnhanh").read_bytes()
+        part = (ROOT / "target" / target / "release/macro-macos").read_bytes()
         subtype = inspect(part,cpu)
         fat.extend(bytes(-len(fat) % 16384))
         struct.pack_into(">5I", fat, 8+20*i, cpu,subtype,len(fat),len(part),14)
@@ -114,7 +114,7 @@ def package():
     executable.parent.mkdir(exist_ok=True,parents=True)
     executable.write_bytes(build())
     executable.chmod(0o755)
-    info = dict(CFBundleName="Phím Nhanh",CFBundleDisplayName="Phím Nhanh",
+    info = dict(CFBundleName="Macro macOS",CFBundleDisplayName="Macro macOS",
                 CFBundleExecutable=NAME,CFBundleIdentifier="local.phimnhanh.mac",
                 CFBundlePackageType="APPL",CFBundleInfoDictionaryVersion="6.0",
                 CFBundleShortVersionString="1.1.0",CFBundleVersion="2",

@@ -35,13 +35,29 @@ jobs:
       - name: Build and verify Universal app with Apple SDK
         run: |
           python3 tools/package.py
-          plutil -lint dist/PhimNhanh.app/Contents/Info.plist
-          lipo dist/PhimNhanh.app/Contents/MacOS/PhimNhanh -verify_arch arm64 x86_64
-          codesign --verify --strict --verbose=2 dist/PhimNhanh.app
+          plutil -lint dist/MacroMacOS.app/Contents/Info.plist
+          lipo dist/MacroMacOS.app/Contents/MacOS/MacroMacOS -verify_arch arm64 x86_64
+          codesign --verify --strict --verbose=2 dist/MacroMacOS.app
       - name: Smoke test AppKit, WebKit, status menu and Carbon
         run: |
           python3 - <<'PY'
           import subprocess
-          subprocess.run(["dist/PhimNhanh.app/Contents/MacOS/PhimNhanh", "--smoke-test"],
+          subprocess.run(["dist/MacroMacOS.app/Contents/MacOS/MacroMacOS", "--smoke-test"],
                          check=True, timeout=45)
           PY
+      - name: Create and verify disk image
+        if: matrix.runner == 'macos-15'
+        run: |
+          mkdir -p build/dmg
+          ditto dist/MacroMacOS.app build/dmg/MacroMacOS.app
+          ln -s /Applications build/dmg/Applications
+          hdiutil create -volname "Macro macOS" -srcfolder build/dmg -format UDZO dist/MacroMacOS.dmg
+          hdiutil verify dist/MacroMacOS.dmg
+      - uses: actions/upload-artifact@v6
+        if: matrix.runner == 'macos-15'
+        with:
+          name: MacroMacOS-universal
+          if-no-files-found: error
+          path: |
+            dist/MacroMacOS.dmg
+            dist/MacroMacOS-macOS-Universal.zip
