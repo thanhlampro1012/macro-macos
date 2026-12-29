@@ -53,10 +53,11 @@ function review(text) {
   try {
     const parsed=Engine.recover(text,true);
     candidate={...parsed.state,paused:state.paused};
-    $("#reviewCount").textContent=candidate.rules.length+" quy tắc hợp lệ. Bỏ qua "+parsed.skipped+" quy tắc lỗi.";
-    $("#reviewNames").replaceChildren(...candidate.rules.map(r=>{
-      const li=document.createElement("li"); li.textContent=r.name+" · "+Engine.combination(r).join(" "); return li;
+    const items=Engine.profiles(candidate).flatMap(group=>group.rules.map(r=>{
+      const li=document.createElement("li"); li.textContent=group.name+" · "+r.name+" · "+Engine.combination(r).join(" "); return li;
     }));
+    $("#reviewCount").textContent=items.length+" quy tắc hợp lệ. Bỏ qua "+parsed.skipped+" quy tắc lỗi.";
+    $("#reviewNames").replaceChildren(...items);
     $("#review").showModal();
   } catch { message("File không hợp lệ. Danh sách hiện tại được giữ nguyên."); }
 }
@@ -138,7 +139,7 @@ function receive(event,data) {
         loadWarning="";
       }
       state=next; pending=null;
-      if ($("#editor").open) $("#editor").close();
+      if ($("#editor").open && action!=="pause") $("#editor").close();
       render();
       post("pauseTitle",state.paused?"1":"0");
       if (initial && document.querySelectorAll("article").length===5) post("ready");
@@ -148,7 +149,7 @@ function receive(event,data) {
     case "picked":
       if (picker?.isConnected) { picker.value=data; picker.dispatchEvent(new Event("input")); }
       break;
-    case "error": pending=null; error(data); break;
+    case "error": pending=null; render(); error(data); break;
     case "notice": message(data); break;
     case "settings": openPrefs(); break;
     case "pause": if (state) $("#pause").click(); break;
@@ -196,7 +197,8 @@ function symbol(r) {
 function issue(r) { return failed.includes(r.id) || (r.kind==="map" && r.on && mapError); }
 function card(r) {
   const name=esc(r.name), glyph=symbol(r);
-  const detail=issue(r)?(r.kind==="map"?"Chưa đổi được phím":"Tổ hợp đang bận hoặc bị macOS chặn"):description(r);
+  const label=({hold:"Giữ 500 ms · ",double:"Nhấn 2 lần · ",hyper:"Caps Lock · "})[r.trigger]||"";
+  const detail=issue(r)?(r.kind==="map"?"Chưa đổi được phím":"Tổ hợp đang bận hoặc bị macOS chặn"):label+description(r);
   return '<article data-id="'+r.id+'">'+
     '<button class="edit" aria-label="Sửa '+name+'"><span class="tile '+glyph+'">'+icon(glyph)+'</span>'+
     '<span class="text"><strong>'+name+'</strong><span class="'+(issue(r)?"bad":"muted")+'">'+esc(detail)+'</span></span>'+
@@ -214,6 +216,8 @@ function render() {
   const focusedId=focus?.closest("article")?.dataset.id;
   const focusedButton=focus?.classList.contains("toggle")?"toggle":focus?.classList.contains("action")?"action":"edit";
   const rules=state.rules;
+  $("#profile").replaceChildren(...Engine.profiles(state).map(p=>new Option(p.name,p.name)));
+  $("#profile").value=state.profile||"Cá nhân";
   $("#nav").innerHTML=channels.map(k=>'<button data-kind="'+k+'" aria-pressed="'+(category===k)+'">'+icon(k)+kinds[k]+'<small>'+rules.filter(r=>k==="all"||r.kind===k).length+'</small></button>').join("");
   $("#heading").textContent=kinds[category];
   const group=rules.filter(r=>category==="all"||r.kind===category);
@@ -243,6 +247,26 @@ $("#nav").onclick=e=>{
   if (button) selectCategory(button.dataset.kind);
 };
 $("#add").onclick=()=>edit();
+$("#profile").onchange=e=>{
+  const profile=e.target.value;
+  selectCategory("all");
+  update(Engine.switchProfile(state,profile),"Đang dùng “"+profile+"”");
+};
+$("#createProfile").onclick=()=>{
+  $("#profileName").value="";
+  $("#profileError").textContent="";
+  $("#newProfile").showModal();
+  $("#profileName").focus();
+};
+$("#profileForm").onsubmit=e=>{
+  e.preventDefault();
+  try {
+    const next=Engine.switchProfile(state,$("#profileName").value.trim(),true);
+    $("#newProfile").close();
+    selectCategory("all");
+    update(next,"Đã tạo profile “"+next.profile+"”");
+  } catch (err) {$("#profileError").textContent=err.message;}
+};
 $("#settings").onclick=openPrefs;
 $("#login").onchange=e=>{e.target.disabled=true;post("login",e.target.checked?"on":"off");};
 $("#import").onclick=()=>post("import");
@@ -258,7 +282,7 @@ $("#history").onclick=()=>{renderLog();$("#log").showModal();};
 $("#stop").onclick=()=>post("stop");
 $("#dismiss").onclick=()=>update({...state,intro:false});
 $("#help").onclick=()=>$("#guide").showModal();
-$("#pause").onclick=()=>update({...state,paused:!state.paused},state.paused?"Đã tiếp tục":"Đã tạm dừng");
+$("#pause").onclick=()=>update({...state,paused:!state.paused},state.paused?"Đã tiếp tục":"Đã tạm dừng",false,"pause");
 $("#list").onclick=e=>{
   const item=e.target.closest("article");
   if (!item) return;
@@ -276,10 +300,23 @@ const keyChoices=Object.entries(Engine.keys);
 const keyMenu=(id,value,all=false)=>'<select aria-label="'+({from:"Phím nguồn",to:"Phím đích",code:"Phím chính"})[id]+'" id="'+id+'">'+options(keyChoices.filter(([,k])=>all||k.mac!=null).map(([code,k])=>[code,k.label]),value)+'</select>';
 function drawTrigger() {
   const r=editing;
+  $("#triggerMode").hidden=r.kind==="map";
+  $("#mode").value=r.trigger||"key";
+  $("#mode").onchange=e=>{
+    r.trigger=e.target.value;
+    if (r.trigger==="hyper") {r.previousFlags=r.flags; r.flags=0x1b00;}
+    else if (r.previousFlags!=null) {r.flags=r.previousFlags;delete r.previousFlags;}
+    drawTrigger();
+  };
   $("#tabs").innerHTML=channels.slice(1).map(k=>'<button type="button" data-tab="'+k+'" aria-pressed="'+(k===r.kind)+'">'+icon(k)+kinds[k]+'</button>').join("");
   if (r.kind==="map") {
     $("#trigger").innerHTML='<div class="mapFields"><label>Phím nguồn'+keyMenu("from",r.from,true)+'</label><span>→</span><label>Đổi thành'+keyMenu("to",r.to,true)+'</label></div><p>Áp dụng trên toàn hệ thống khi app đang chạy. Tắt công tắc để hoàn tác.</p>';
     ["from","to"].forEach(k=>$("#"+k).onchange=e=>{r[k]=e.target.value;});
+    return;
+  }
+  if (r.trigger==="hyper") {
+    $("#trigger").innerHTML='<div class="combination hyper"><kbd>Caps Lock</kbd> + '+keyMenu("code",r.code)+'</div><p>Thay Caps Lock bằng F18 để gọi tổ hợp ⌃⌥⇧⌘ của app. Mỗi lần giữ nhận một phím trong 5 giây. Tắt mọi phím Hyper để khôi phục Caps Lock.</p>';
+    $("#code").onchange=e=>{r.code=e.target.value;};
     return;
   }
   $("#trigger").innerHTML='<div class="rowHead">Tổ hợp phím<button type="button" id="record">Ghi tổ hợp</button></div>'+
@@ -405,7 +442,7 @@ $("#form").onsubmit=e=>{
   const {id,kind,code,flags,from,to,steps}=editing;
   const r={id,kind,name:$("#name").value.trim(),on:$("#enabled").checked};
   if (kind==="map") Object.assign(r,{from,to});
-  else Object.assign(r,{code,flags,steps:steps.slice(0,kind==="open"?1:30).map(s=>({...s,value:s.value.trim()}))});
+  else Object.assign(r,{code,flags,trigger:editing.trigger||"key",steps:steps.slice(0,kind==="open"?1:30).map(s=>({...s,value:s.value.trim()}))});
   const rules=state.rules.filter(x=>x.id!==id);
   if (rules.length===state.rules.length) rules.unshift(r);
   else rules.splice(state.rules.findIndex(x=>x.id===id),0,r);

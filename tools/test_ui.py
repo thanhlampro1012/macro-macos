@@ -16,6 +16,6 @@ for size in ("1030,720", "680,500", "390,844"):
     result = subprocess.run(cmd + options + [f"--window-size={size}", "--dump-dom", page.as_uri()],
                             capture_output=True, timeout=40, check=True)
     status = re.search(rb'data-qa="([^"]+)"', result.stdout)
-    if not status or status[1] != b"passed-33":
+    if not status or status[1] != b"passed-39":
         raise SystemExit(f"{size}: {status[1] if status else 'no test result'}")
     print(size, status[1].decode())

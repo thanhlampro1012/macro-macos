@@ -117,7 +117,7 @@ def package():
     info = dict(CFBundleName="Macro macOS",CFBundleDisplayName="Macro macOS",
                 CFBundleExecutable=NAME,CFBundleIdentifier="local.phimnhanh.mac",
                 CFBundlePackageType="APPL",CFBundleInfoDictionaryVersion="6.0",
-                CFBundleShortVersionString="1.1.0",CFBundleVersion="2",
+                CFBundleShortVersionString="1.2.0",CFBundleVersion="3",
                 LSMinimumSystemVersion="13.0",NSHighResolutionCapable=True,
                 NSPrincipalClass="NSApplication",CFBundleDevelopmentRegion="vi",
                 LSApplicationCategoryType="public.app-category.productivity")

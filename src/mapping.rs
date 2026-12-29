@@ -86,7 +86,9 @@ fn parse_journal(raw: &str) -> Result<Vec<(u64, u64)>, &'static str> {
     let usage = |s: &str| {
         s.parse::<u64>()
             .ok()
-            .filter(|v| matches!(*v,0x700000004..=0x700000065|0x7000000e0..=0x7000000e7))
+            .filter(
+                |v| matches!(*v,0x700000004..=0x700000065|0x70000006d|0x7000000e0..=0x7000000e7),
+            )
             .ok_or(INVALID)
     };
     raw.split(';')

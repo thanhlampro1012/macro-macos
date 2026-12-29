@@ -1,7 +1,57 @@
 #[allow(dead_code)]
+#[path = "../src/gestures.rs"]
+mod gestures;
+#[allow(dead_code)]
 #[path = "../src/rules.rs"]
 mod rules;
 use rules::{parse, Step};
+
+#[test]
+fn simulated_day_of_mixed_gestures() {
+    use gestures::{Action, Gestures, Trigger};
+    let mut g = Gestures::default();
+    g.triggers.extend([
+        (1, Trigger::Press),
+        (2, Trigger::Double),
+        (3, Trigger::Hold),
+        (4, Trigger::Hyper),
+    ]);
+    let start = Instant::now();
+    for second in 0..86400 {
+        let now = start + Duration::from_secs(second);
+        let id = (second % 4 + 1) as u32;
+        let event = g.event(id, true, now);
+        assert_eq!(g.event(id, true, now), Action::Ignore);
+        match id {
+            2 => {
+                assert_eq!(event, Action::Ignore);
+                g.event(id, false, now + Duration::from_millis(60));
+                assert_eq!(
+                    g.event(id, true, now + Duration::from_millis(180)),
+                    Action::Fire
+                );
+            }
+            3 => {
+                assert_eq!(event, Action::Schedule);
+                assert!(g.still_held(id, now));
+            }
+            _ => assert_eq!(event, Action::Fire),
+        }
+        g.event(id, false, now + Duration::from_millis(610));
+        assert!(!g.still_held(id, now));
+    }
+}
+#[test]
+fn validates_native_triggers() {
+    let plan=parse("hyper\t8\t1\t6912\turl\thttps://example.org\nmap\t57\t109\nhold\t9\t8\t2304\tpath\t%2F\ndouble\t10\t9\t2304\tpath\t%2F").unwrap();
+    assert_eq!(plan.triggers[&8], gestures::Trigger::Hyper);
+    assert_eq!(plan.triggers[&9], gestures::Trigger::Hold);
+    assert_eq!(plan.triggers[&10], gestures::Trigger::Double);
+    assert_eq!(plan.mappings[&0x700000039], 0x70000006d);
+    assert!(parse("map\t4\t109").is_none());
+    assert!(parse("hyper\t8\t1\t256\tpath\t%2F").is_none());
+    assert!(parse("hold\t0\t1\t256\tpath\t%2F").is_none());
+}
 use std::{
     process::{Command, Stdio},
     sync::atomic::{AtomicBool, Ordering},

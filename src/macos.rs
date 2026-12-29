@@ -49,6 +49,7 @@ extern "C" {
 #[link(name = "Carbon", kind = "framework")]
 extern "C" {
     fn GetEventDispatcherTarget() -> Id;
+    fn GetEventKind(event: Id) -> u32;
     fn InstallEventHandler(
         target: Id,
         callback: extern "C" fn(Id, Id, Id) -> i32,
@@ -113,9 +114,11 @@ unsafe fn string(obj: Id) -> String {
 }
 
 mod desktop;
+mod hotkeys;
 mod probe;
 #[derive(Default)]
 struct Session {
+    keyboard: hotkeys::Keyboard,
     pause_item: Id,
     stop_item: Id,
     smoke: bool,
@@ -200,13 +203,12 @@ extern "C" fn pressed(_: Id, event: Id, _: Id) -> i32 {
         send("probe", "");
         return 0;
     }
-    if let Some(steps) = APP.with_borrow(|app| app.tasks.get(&key.1).cloned()) {
-        execute(key.1, steps);
-    }
+    hotkeys::handle(key.1, unsafe { GetEventKind(event) } == 5);
     0
 }
 
-unsafe fn unregister(app: &mut Session) {
+unsafe fn unregister(app: &mut Session, keep_modifier: bool) {
+    app.keyboard.reset(keep_modifier);
     for key in app.keys.drain(..) {
         UnregisterEventHotKey(key);
     }
@@ -218,7 +220,14 @@ unsafe fn apply(state: &str, rows: &str, changing_maps: bool, restoring: bool) {
     };
     let mut failed = Vec::new();
     let mapping_error = APP.with_borrow_mut(|app| {
-        let err = if restoring {
+        let hyper = plan
+            .triggers
+            .values()
+            .any(|t| *t == crate::gestures::Trigger::Hyper);
+        let reserved = hyper && app.handler_ready && app.keyboard.prepare();
+        let err = if hyper && !reserved {
+            "Không giữ được phím F18 cho Hyper Key. Kiểm tra các ứng dụng khác."
+        } else if restoring {
             ""
         } else {
             app.remapper
@@ -227,11 +236,22 @@ unsafe fn apply(state: &str, rows: &str, changing_maps: bool, restoring: bool) {
                 .unwrap_or("")
         };
         if changing_maps && !err.is_empty() {
+            if app.keyboard.hyper_bindings.is_empty() {
+                app.keyboard.drop_modifier();
+            }
             return err;
         }
-        unregister(app);
+        unregister(app, reserved && err.is_empty());
+        app.keyboard.gestures.triggers = plan.triggers;
         app.tasks = plan.tasks;
         for (id, key, mods) in plan.hotkeys {
+            if app.keyboard.gestures.triggers[&id] == crate::gestures::Trigger::Hyper {
+                if !err.is_empty() {
+                    failed.push(id.to_string());
+                    continue;
+                }
+                app.keyboard.hyper_bindings.push((id, key));
+            }
             let mut reference = NIL;
             if !app.handler_ready
                 || RegisterEventHotKey(
@@ -326,7 +346,7 @@ extern "C" fn message(_: Id, _: Id, _: Id, event: Id) {
             "shortcuts" => desktop::list(),
             "backup" => send("backup", &desktop::preference("rules.backup")),
             "export" | "import" => desktop::files(cmd == "export", data),
-            "capture" => APP.with_borrow_mut(|app| unregister(app)),
+            "capture" => APP.with_borrow_mut(|app| unregister(app, false)),
             "restore" | "save" | "map" => apply(data, rows, cmd == "map", cmd == "restore"),
             "pick" => pick(data),
             "test" => {
@@ -357,7 +377,7 @@ extern "C" fn reopen(_: Id, _: Id, _: Id, _: i8) -> i8 {
 extern "C" fn quit(_: Id, _: Id, _: Id) {
     CANCEL.store(true, Ordering::Release);
     APP.with_borrow_mut(|app| unsafe {
-        unregister(app);
+        unregister(app, false);
         if let Err(e) = app.remapper.apply(Default::default(), desktop::journal) {
             eprintln!("{e}");
         }
@@ -505,12 +525,15 @@ pub unsafe fn launch() {
     let view = msg!(msg!(addr_of!(OBJC_CLASS_WKWebView) as Id,"alloc"),"initWithFrame:configuration:",Rect=>frame,Id=>config);
     msg!(view,"setNavigationDelegate:",Id=>delegate; ());
     msg!(win,"setContentView:",Id=>view; ());
-    let event = Pair(u32::from_be_bytes(*b"keyb"), 5);
+    let events = [
+        Pair(u32::from_be_bytes(*b"keyb"), 5),
+        Pair(u32::from_be_bytes(*b"keyb"), 6),
+    ];
     let ready = InstallEventHandler(
         GetEventDispatcherTarget(),
         pressed,
-        1,
-        &event,
+        2,
+        events.as_ptr(),
         NIL,
         null_mut(),
     ) == 0;

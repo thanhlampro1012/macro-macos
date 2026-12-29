@@ -10,6 +10,7 @@
 <body>
   <aside>
     <div class="brand"><span class="logo" data-icon="command"></span>Macro macOS</div>
+    <div class="profiles"><select id="profile" aria-label="Profile đang dùng"></select><button class="icon" id="createProfile" title="Tạo profile" aria-label="Tạo profile"><span data-icon="plus"></span></button></div>
     <nav aria-label="Thư viện phím tắt" id="nav"></nav>
     <footer>
       <button id="history" title="Lịch sử chạy"><span data-icon="clock"></span>Lịch sử chạy</button>
@@ -44,6 +45,16 @@
     <div id="toast" role="status" hidden></div>
   </main>
 
+  <dialog id="newProfile" aria-labelledby="newTitle">
+    <form id="profileForm">
+      <div class="body"><h2 id="newTitle">Tạo profile</h2>
+        <label>Tên profile<input id="profileName" placeholder="Ví dụ, Thiết kế" maxlength="40" required></label>
+        <p>Mỗi profile có danh sách riêng. Chỉ phím của profile đang chọn hoạt động.</p>
+        <div id="profileError" class="bad" role="alert"></div>
+      </div>
+      <div class="bar"><button type="button" class="secondary" data-close>Hủy</button><button class="primary">Tạo và chuyển</button></div>
+    </form>
+  </dialog>
   <dialog id="prefs" aria-labelledby="prefsTitle">
     <div class="dialogHead"><h2 id="prefsTitle">Cài đặt và dữ liệu</h2><button class="icon" data-close aria-label="Đóng"><span data-icon="close"></span></button></div>
     <div class="body">
@@ -78,6 +89,10 @@
       <div class="body">
         <div id="tabs" role="group" aria-label="Loại phím tắt"></div>
         <label>Tên phím tắt<input id="name" maxlength="80" autocomplete="off" placeholder="Ví dụ, mở ghi chú"></label>
+        <label id="triggerMode">Cách kích hoạt<select id="mode">
+          <option value="key">Nhấn một lần</option><option value="double">Double Tap · Nhấn hai lần trong 350 ms</option>
+          <option value="hold">Long Press · Giữ 500 ms</option><option value="hyper">Hyper Key · Giữ Caps Lock rồi nhấn phím</option>
+        </select></label>
         <div id="trigger"></div>
         <section id="actions"></section>
         <datalist id="appleNames"></datalist>
@@ -99,6 +114,7 @@
       <h3>Mở nhanh</h3><p>Chọn một app, tệp, thư mục hoặc trang web. Dùng nút ghi tổ hợp hoặc chọn từng phím. App ghi theo vị trí phím trên bàn phím US. Tránh các tổ hợp macOS và ứng dụng khác đang dùng.</p>
       <h3>Đổi phím</h3><p>Phím nguồn sẽ thay đổi trên toàn hệ thống. Tắt công tắc hoặc thoát bằng ⌘ Q để hoàn tác. Nếu macOS từ chối, kiểm tra System Settings → Privacy &amp; Security → Input Monitoring. Khi kết nối lại bàn phím, tắt rồi bật lại quy tắc nếu cần.</p>
       <h3>Tự động hóa</h3><p>Thêm tối đa 30 bước. Dùng bước chờ nếu app cần thời gian khởi động. Để gọi Apple Shortcuts, nhập tên chính xác của shortcut đã tạo trên Mac. Nút ▶ chạy thật, kể cả khi công tắc đang tắt.</p>
+      <h3>Profile và cách kích hoạt</h3><p>Chỉ profile hiện tại nhận phím. Double Tap cần nhả phím giữa hai lần nhấn, Long Press cần giữ 500 ms. Hyper Key dùng Caps Lock cho tổ hợp đã chọn trong app và không thể dùng chung với quy tắc đổi Caps Lock.</p>
       <h3>Chạy nền</h3><p>Đóng cửa sổ để giữ phím tắt hoạt động. Bấm biểu tượng trên Dock để mở lại. Tạm dừng để ngừng nhận phím mà vẫn giữ cấu hình.</p>
     </div>
     <div class="bar"><div class="spacer"></div><button class="primary" data-close>Đã hiểu</button></div>

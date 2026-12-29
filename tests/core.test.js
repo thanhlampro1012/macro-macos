@@ -1,6 +1,39 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const E = require("../ui/core.js");
+test("profiles switch independently and imports disable inactive profiles",()=>{
+  const state=E.defaults();
+  state.rules[0].on=true;
+  const other=E.switchProfile(state,"Học tập");
+  assert.equal(E.compile(other),"");
+  const back=E.switchProfile(other,"Cá nhân");
+  assert.equal(E.compile(back),E.compile(state));
+  const custom=E.switchProfile(back,"Slide",true);
+  assert.throws(()=>E.switchProfile(custom,"slide",true));
+  const imported=E.recover(JSON.stringify(custom),true).state;
+  assert.equal(E.compile(E.switchProfile(imported,"Cá nhân")),"");
+  const saved=E.recover(JSON.stringify(custom)).state;
+  assert.equal(E.compile(E.switchProfile(saved,"Cá nhân")),E.compile(state));
+});
+test("Hyper reserves Caps Lock once and never overrides an existing remap",()=>{
+  const [a,b,,map]=E.defaults().rules;
+  const rules=[a,b].map(r=>({...r,on:true,trigger:"hyper",flags:0x1b00}));
+  const rows=E.compile({rules}).split("\n");
+  assert.equal(rows.length,3);
+  assert.equal(rows[2],"map\t57\t109");
+  assert.match(rows[0],/^hyper\t1\t1\t6912/);
+  assert.throws(()=>E.compile({rules:[...rules,{...map,on:true}]}),/Caps Lock/);
+  assert.equal(E.compile({rules,paused:true}),"");
+});
+test("hold and double tap use a distinct native trigger and still reject duplicate combos",()=>{
+  const a=E.defaults().rules[0];
+  for (const trigger of ["hold","double"]) {
+    const r={...a,trigger,on:true};
+    assert.ok(E.row(r).startsWith(trigger+"\t"));
+    assert.throws(()=>E.compile({rules:[r,{...a,id:92,on:true}]}),/Trùng/);
+  }
+  assert.throws(()=>E.row({...a,trigger:"unknown"}));
+});
 
 test("system shortcuts are rejected when enabled and cross-category collisions work in either order",()=>{
   const [open,,,map]=E.defaults().rules;

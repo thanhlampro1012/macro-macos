@@ -55,12 +55,7 @@ jobs:
           if-no-files-found: ignore
       - name: Create and verify disk image
         if: matrix.runner == 'macos-15'
-        run: |
-          mkdir -p build/dmg
-          ditto dist/MacroMacOS.app build/dmg/MacroMacOS.app
-          ln -s /Applications build/dmg/Applications
-          hdiutil create -volname "Macro macOS" -srcfolder build/dmg -format UDZO dist/MacroMacOS.dmg
-          hdiutil verify dist/MacroMacOS.dmg
+        run: python3 tools/disk_image.py
       - uses: actions/upload-artifact@v6
         if: matrix.runner == 'macos-15'
         with:

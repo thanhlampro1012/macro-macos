@@ -169,6 +169,26 @@ label>input:not([type=checkbox]),.mapFields select {display:block;width:100%;mar
 @media (prefers-reduced-motion:reduce) {*,*:after {transition:none!important}}
 .headButtons,.prefsButtons,#activity {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .headButtons {justify-content:flex-end}
+.profiles {display:flex;align-items:center;gap:5px;min-width:0}
+.profiles select {flex:1;min-width:0;font-weight:600;max-width:164px}
+#profileName,#mode {width:100%}
+#mode {margin-top:6px;font-weight:500}
+#newProfile {width:410px}
+.hyper {gap:12px;flex-wrap:wrap}
+@media(min-width:840px) {
+  aside {gap:17px}
+  .brand {font-size:16px}
+  nav {flex-shrink:0}
+  aside {overflow:auto}
+}
+@media(max-width:839px) {
+  .profiles {order:2}
+  .profiles select {min-height:34px;padding:5px 9px}
+}
+@media(max-width:549px){
+  .profiles {flex:1 0 100%}
+  .profiles select {max-width:none}
+}
 #add {margin-left:5px}
 #activity {background:var(--note);border-radius:10px;padding:5px 12px;margin-bottom:14px;justify-content:space-between}
 #current {font-weight:600;overflow-wrap:anywhere}

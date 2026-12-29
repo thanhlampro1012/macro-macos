@@ -1,4 +1,4 @@
-# Macro macOS 1.1
+# Macro macOS 1.2
 
 Ứng dụng tiếng Việt cho macOS 13 trở lên, hỗ trợ Apple Silicon và Intel. Cấu hình lưu trên máy. Năm mẫu ban đầu đều tắt.
 
@@ -11,7 +11,13 @@
 
 Có thể xem giao diện trên Windows bằng `dist/MacroMacOS-Preview.html`. Bản xem trước chỉ giữ thay đổi trong bộ nhớ. Các chức năng chọn tệp, chạy hành động và điều khiển phím cần app trên Mac.
 
-## Tính năng mới
+## Phím và profile trong 1.2
+
+- Chọn **Cá nhân**, **Học tập**, **Làm việc**, **Gaming** hoặc bấm **+** để tạo profile. Chỉ profile hiện tại đăng ký phím. File JSON lưu mọi profile và khi nhập lại sẽ tắt toàn bộ phím.
+- **Double Tap** yêu cầu nhấn, nhả rồi nhấn cùng tổ hợp lần thứ hai trong 350 ms. **Long Press** kích hoạt sau 500 ms. Cả hai cần tổ hợp có Command, Control hoặc Option.
+- **Hyper Key** dùng Caps Lock kèm một phím thay cho ⌃⌥⇧⌘ trong các quy tắc Hyper của app. Tính năng này dùng F18 làm phím trung gian. Mỗi lần giữ Caps Lock nhận một phím đích trong 5 giây. Tắt hết quy tắc Hyper để trả lại Caps Lock. Không bật đồng thời quy tắc đổi Caps Lock khác.
+
+## Quản lý phím tắt
 
 - Menu Bar có biểu tượng ⌘ để mở cửa sổ, tạm dừng phím, dừng chuỗi và vào cài đặt. Bật **Mở Macro macOS khi đăng nhập** trong **Cài đặt và dữ liệu** nếu cần. Tùy chọn này mặc định tắt.
 - Khi nhập JSON hoặc khôi phục bản sao, app báo số quy tắc hợp lệ trước khi thay danh sách. Tất cả quy tắc vừa nhập đều tắt. File tối đa 1 MB và có thể chứa tên file, đường dẫn hoặc URL riêng tư.
@@ -53,7 +59,19 @@ python tools/package.py
 
 Mở `build/preview/test.html` để chạy kiểm tra giao diện offline. Kết quả nằm trong thuộc tính `data-qa` trên thẻ `body`. Build trên Mac dùng SDK hệ thống và codesign. Cross-build trên Windows dùng rust-lld với các bảng import tối thiểu khai báo trong `tools/`. Bảng này chỉ mô tả ký hiệu cần liên kết, không chứa thư viện Apple.
 
-Bản thử được tạo trên Windows. Đã kiểm tra cấu trúc Mach-O, chữ ký ad hoc của từng kiến trúc, quyền chạy trong ZIP và logic giao diện. Chưa xác nhận runtime của WebKit, global hotkey, hidutil, hộp thoại chọn tệp hay Apple Shortcuts trên Mac thật.
+Trên Mac, sau khi build, chạy `python3 tools/disk_image.py` để tạo `dist/MacroMacOS.dmg` dùng thử. GitHub Actions lưu cả DMG và ZIP trong artifact **MacroMacOS-universal**. Bản CI chỉ ký ad hoc.
+
+Để ký phân phối trên máy Mac, cần chứng chỉ **Developer ID Application** và profile notarytool đã lưu trong Keychain. Chỉ chạy lệnh sau khi đã kiểm tra mã nguồn và muốn gửi DMG cho Apple. Thay hai giá trị mẫu bằng tên đã cấu hình trên máy. Không đưa mật khẩu hoặc khóa vào Git.
+
+```powershell
+python3 tools/disk_image.py --identity "Developer ID Application: Example (TEAMID)" --keychain-profile "macro-notary"
+```
+
+Script ký app với Hardened Runtime, ký DMG, gửi Apple, gắn ticket và kiểm tra trước khi xuất file. Xem [quy trình notarization của Apple](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution).
+
+## Đo hiệu năng
+
+Sau khi build trên Mac, chạy `python3 tools/performance.py --seconds 86400` để đo một tiến trình trong 24 giờ. Duy trì phiên đăng nhập và giữ máy thức. Báo cáo trong `build/metrics` gồm CPU và RSS của tiến trình chính, không gồm các tiến trình WebKit riêng. Độ trễ đo từ sự kiện Carbon nội bộ đến khi WebKit trả lời. Đó không phải thời gian từ bàn phím vật lý tới khi app đích mở xong. CI chỉ chạy mẫu 30 giây trên mỗi máy.
 
 ## Xác nhận trên Mac trước khi phát hành
 

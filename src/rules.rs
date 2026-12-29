@@ -1,3 +1,4 @@
+use crate::gestures::Trigger;
 use std::{
     collections::BTreeMap,
     process::{Child, Command, Stdio},
@@ -15,6 +16,7 @@ pub enum Step {
 
 #[derive(Default)]
 pub struct Plan {
+    pub triggers: BTreeMap<u32, Trigger>,
     pub hotkeys: Vec<(u32, u32, u32)>,
     pub mappings: BTreeMap<u64, u64>,
     pub tasks: BTreeMap<u32, Vec<Step>>,
@@ -46,7 +48,8 @@ pub fn parse(rows: &str) -> Option<Plan> {
                 let src: u64 = fields.next()?.parse().ok()?;
                 let dst: u64 = fields.next()?.parse().ok()?;
                 if src == dst
-                    || ![src, dst].iter().all(|k| matches!(k, 4..=101 | 224..=231))
+                    || ((src, dst) != (57, 109)
+                        && ![src, dst].iter().all(|k| matches!(k, 4..=101 | 224..=231)))
                     || plan
                         .mappings
                         .insert(0x700000000 | src, 0x700000000 | dst)
@@ -55,13 +58,21 @@ pub fn parse(rows: &str) -> Option<Plan> {
                     return None;
                 }
             }
-            "key" => {
+            mode @ ("key" | "double" | "hold" | "hyper") => {
                 let id: u32 = fields.next()?.parse().ok()?;
                 let key: u32 = fields.next()?.parse().ok()?;
                 let flags: u32 = fields.next()?.parse().ok()?;
-                if key > 126 || flags & !0x1b00 != 0 || flags & 0x1900 == 0 {
+                if id == 0 || key > 126 || flags & !0x1b00 != 0 || flags & 0x1900 == 0 {
                     return None;
                 }
+                let trigger = match mode {
+                    "double" => Trigger::Double,
+                    "hold" => Trigger::Hold,
+                    "hyper" if flags == 0x1b00 => Trigger::Hyper,
+                    "hyper" => return None,
+                    _ => Trigger::Press,
+                };
+                plan.triggers.insert(id, trigger);
                 let mut steps = Vec::new();
                 while let Some(kind) = fields.next() {
                     let val = decode(fields.next()?)?;
